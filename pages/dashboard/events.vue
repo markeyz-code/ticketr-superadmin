@@ -60,6 +60,14 @@
             <td><UiBadge :value="event.status" dot /></td>
             <td>
               <div class="flex justify-end gap-1">
+                <button
+                  class="btn-ghost btn-sm"
+                  type="button"
+                  title="Set platform markup"
+                  @click="openMarkup(event)"
+                >
+                  <Percent class="w-4 h-4" />
+                </button>
                 <a
                   v-if="event.tenantId?.slug"
                   :href="`${publicUrl}/event/${event.slug}?tenant=${event.tenantId.slug}`"
@@ -83,11 +91,72 @@
         <button class="btn-secondary btn-sm" type="button" :disabled="page >= lastPage" @click="changePage(page + 1)">Next</button>
       </div>
     </div>
+
+    <UiModal
+      :open="markupOpen"
+      title="Platform markup"
+      :eyebrow="markupEvent?.title || 'Event'"
+      description="Set the per-ticket platform markup for each tier. Changes apply to new orders; existing orders keep the price they were charged."
+      size="xl"
+      @close="markupOpen = false"
+    >
+      <div v-if="markupLoading" class="space-y-2">
+        <div v-for="n in 3" :key="n" class="skeleton h-20" />
+      </div>
+      <p v-else-if="markupError" class="field-error">{{ markupError }}</p>
+      <div v-else class="space-y-3">
+        <div v-for="tier in markupTiers" :key="tier._id" class="rounded-xl border border-line p-3.5 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[13px] font-semibold text-ink">{{ tier.name }}</p>
+              <p class="text-[11px] text-muted">Ticket price: {{ formatMoney(tier.price) }} · {{ tier.remaining }} left</p>
+            </div>
+            <span v-if="Number(tier.markupFee) > 0" class="chip-lime !text-[9px]">
+              {{ tier.markupFeeType === 'PERCENTAGE' ? `${tier.markupFee}%` : formatMoney(tier.markupFee) }}
+            </span>
+            <span v-else class="text-[10px] text-muted">No markup</span>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="label">Markup ({{ tier.markupFeeType === 'PERCENTAGE' ? '%' : '₦' }})</label>
+              <input v-model.number="tier.markupFee" type="number" min="0" step="0.5" class="input !py-2.5" />
+            </div>
+            <div>
+              <label class="label">Type</label>
+              <select v-model="tier.markupFeeType" class="input !py-2.5">
+                <option value="FLAT">Flat per ticket</option>
+                <option value="PERCENTAGE">Percent of price</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Who pays</label>
+              <select v-model="tier.markupStrategy" class="input !py-2.5">
+                <option value="ADD_TO_FEE">Buyer pays at checkout</option>
+                <option value="DEDUCT_FROM_FEE">Deduct from organizer payout</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-[10.5px] text-muted">
+              Buyer pays adds a visible Platform fee. Deduct keeps the buyer price and reduces the organizer’s net.
+            </p>
+            <button class="btn-primary btn-sm shrink-0" type="button" :disabled="markupSaving === tier._id" @click="saveMarkup(tier)">
+              {{ markupSaving === tier._id ? 'Saving…' : 'Save tier' }}
+            </button>
+          </div>
+        </div>
+        <UiEmpty v-if="!markupTiers.length" title="No ticket tiers" message="This event has no tiers to configure." />
+      </div>
+      <template #footer>
+        <button class="btn-secondary" type="button" @click="markupOpen = false">Done</button>
+      </template>
+    </UiModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, ExternalLink, Search, Ticket } from 'lucide-vue-next';
+import { AlertTriangle, ExternalLink, Percent, Search, Ticket } from 'lucide-vue-next';
+import { toast } from 'vue-sonner';
 
 definePageMeta({ layout: 'superadmin' });
 
@@ -139,6 +208,60 @@ function changePage(next: number) {
   if (next < 1 || next > lastPage.value) return;
   page.value = next;
   load();
+}
+
+const markupOpen = ref(false);
+const markupEvent = ref<any>(null);
+const markupTiers = ref<any[]>([]);
+const markupLoading = ref(false);
+const markupError = ref('');
+const markupSaving = ref('');
+
+async function openMarkup(event: any) {
+  markupEvent.value = event;
+  markupOpen.value = true;
+  markupLoading.value = true;
+  markupError.value = '';
+  markupTiers.value = [];
+  try {
+    const data = await apiRequest<any>(`/events/superadmin/${event._id}`);
+    markupTiers.value = (data.tiers || []).map((tier: any) => ({
+      ...tier,
+      markupFee: Number(tier.markupFee) || 0,
+      markupFeeType: tier.markupFeeType || 'FLAT',
+      markupStrategy: tier.markupStrategy || 'ADD_TO_FEE',
+    }));
+  } catch (err) {
+    markupError.value = errorMessage(err);
+  } finally {
+    markupLoading.value = false;
+  }
+}
+
+async function saveMarkup(tier: any) {
+  markupError.value = '';
+  markupSaving.value = tier._id;
+  try {
+    const updated = await apiRequest<any>(`/events/superadmin/${markupEvent.value._id}/tiers/${tier._id}`, {
+      method: 'PATCH',
+      body: {
+        markupFee: Number(tier.markupFee) || 0,
+        markupFeeType: tier.markupFeeType,
+        markupStrategy: tier.markupStrategy,
+      },
+    });
+    Object.assign(tier, {
+      ...updated,
+      markupFee: Number(updated.markupFee) || 0,
+      markupFeeType: updated.markupFeeType || tier.markupFeeType,
+      markupStrategy: updated.markupStrategy || tier.markupStrategy,
+    });
+    toast.success(`Markup saved for ${tier.name}`);
+  } catch (err) {
+    markupError.value = errorMessage(err);
+  } finally {
+    markupSaving.value = '';
+  }
 }
 
 onMounted(load);
