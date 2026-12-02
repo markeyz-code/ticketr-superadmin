@@ -91,10 +91,10 @@
         </div>
         <div>
           <label class="label">Payment method</label>
-          <select v-model="form.paymentMethod" class="input">
+          <UiSelect v-model="form.paymentMethod" class="input">
             <option value="PAYSTACK">Paystack — card / instant payment</option>
             <option value="MANUAL_TRANSFER">Bank transfer — organizer reviews receipt</option>
-          </select>
+          </UiSelect>
           <p class="text-[10.5px] text-muted mt-1.5 leading-relaxed">
             This applies to every event under this tenant. For bank transfer, the organizer must add a
             remittance account in their own Settings; buyers then see the bank name and account number.
@@ -102,11 +102,11 @@
         </div>
         <div>
           <label class="label">Status</label>
-          <select v-model="form.status" class="input">
+          <UiSelect v-model="form.status" class="input">
             <option value="ACTIVE">Active</option>
             <option value="PENDING">Pending</option>
             <option value="SUSPENDED">Suspended</option>
-          </select>
+          </UiSelect>
         </div>
         <p v-if="formError" class="field-error">{{ formError }}</p>
       </div>

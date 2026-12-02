@@ -122,11 +122,11 @@
             <Search class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input v-model="tenantSearch" type="search" placeholder="Search organizers" class="input !pl-9 !py-2 text-[12.5px]" />
           </div>
-          <select v-model="tenantStatus" class="input !py-2 text-[12.5px] w-32">
+          <UiSelect v-model="tenantStatus" class="input !py-2 text-[12.5px] w-32">
             <option value="ALL">All</option>
             <option value="ACTIVE">Active</option>
             <option value="SUSPENDED">Suspended</option>
-          </select>
+          </UiSelect>
         </div>
       </div>
 

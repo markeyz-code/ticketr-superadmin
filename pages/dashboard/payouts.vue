@@ -24,14 +24,14 @@
     </section>
 
     <section class="surface p-4 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-      <select v-model="status" class="input sm:w-44 !py-2.5">
+      <UiSelect v-model="status" class="input sm:w-44 !py-2.5">
         <option value="ALL">All statuses</option>
         <option value="PENDING">Pending</option>
         <option value="PROCESSING">Processing</option>
         <option value="PAID">Paid</option>
         <option value="FAILED">Failed</option>
         <option value="CANCELLED">Cancelled</option>
-      </select>
+      </UiSelect>
       <button class="btn-secondary btn-sm shrink-0" type="button" @click="load">
         <RefreshCcw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" /> Refresh
       </button>

@@ -5,13 +5,13 @@
         <Search class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input v-model="search" type="search" placeholder="Search events or organizers" class="input !pl-10 !py-2.5" />
       </div>
-      <select v-model="status" class="input sm:w-40 !py-2.5">
+      <UiSelect v-model="status" class="input sm:w-40 !py-2.5">
         <option value="ALL">All statuses</option>
         <option value="PUBLISHED">Published</option>
         <option value="DRAFT">Draft</option>
         <option value="COMPLETED">Completed</option>
         <option value="CANCELLED">Cancelled</option>
-      </select>
+      </UiSelect>
       <button class="btn-secondary btn-sm shrink-0" type="button" @click="load">Refresh</button>
     </section>
 
@@ -123,17 +123,17 @@
             </div>
             <div>
               <label class="label">Type</label>
-              <select v-model="tier.markupFeeType" class="input !py-2.5">
+              <UiSelect v-model="tier.markupFeeType" class="input !py-2.5">
                 <option value="FLAT">Flat per ticket</option>
                 <option value="PERCENTAGE">Percent of price</option>
-              </select>
+              </UiSelect>
             </div>
             <div>
               <label class="label">Who pays</label>
-              <select v-model="tier.markupStrategy" class="input !py-2.5">
+              <UiSelect v-model="tier.markupStrategy" class="input !py-2.5">
                 <option value="ADD_TO_FEE">Buyer pays at checkout</option>
                 <option value="DEDUCT_FROM_FEE">Deduct from organizer payout</option>
-              </select>
+              </UiSelect>
             </div>
           </div>
           <div class="flex items-center justify-between gap-3">

@@ -5,12 +5,12 @@
         <Search class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input v-model="search" type="search" placeholder="Search recipient or subject" class="input !pl-10 !py-2.5" />
       </div>
-      <select v-model="status" class="input sm:w-36 !py-2.5">
+      <UiSelect v-model="status" class="input sm:w-36 !py-2.5">
         <option value="ALL">All statuses</option>
         <option value="SENT">Sent</option>
         <option value="FAILED">Failed</option>
         <option value="PENDING">Pending</option>
-      </select>
+      </UiSelect>
       <button class="btn-secondary btn-sm shrink-0" type="button" @click="load">
         <RefreshCcw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" /> Refresh
       </button>
