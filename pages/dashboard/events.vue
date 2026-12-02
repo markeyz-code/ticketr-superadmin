@@ -45,9 +45,15 @@
               <p class="text-[13px] font-semibold text-ink truncate">{{ event.title }}</p>
               <p class="text-[11px] text-muted truncate">{{ event.location }}</p>
             </td>
-            <td class="max-w-[180px]">
+            <td class="max-w-[220px]">
               <p class="text-[12px] text-ink truncate">{{ event.tenantId?.name || '—' }}</p>
-              <p class="mono text-[10px] text-muted truncate">{{ event.tenantId?.slug }}</p>
+              <p v-if="event.tenantId?.contactEmail" class="text-[10.5px] text-forest truncate" :title="event.tenantId.contactEmail">
+                {{ event.tenantId.contactEmail }}
+              </p>
+              <p v-else class="text-[10.5px] text-muted truncate">No contact email</p>
+              <p class="mono text-[9px] text-muted truncate" :title="`Tenant slug: ${event.tenantId?.slug || '—'}`">
+                Tenant: {{ event.tenantId?.slug || '—' }}
+              </p>
             </td>
             <td class="whitespace-nowrap text-[11.5px] text-ink">{{ formatDate(event.startDate, { day: 'numeric', month: 'short', year: 'numeric' }) }}</td>
             <td class="text-[12px] text-ink">{{ (event.capacity || 0).toLocaleString() }}</td>
@@ -107,6 +113,7 @@ const filtered = computed(() => {
       event.title?.toLowerCase().includes(query) ||
       event.location?.toLowerCase().includes(query) ||
       event.tenantId?.name?.toLowerCase().includes(query) ||
+      event.tenantId?.contactEmail?.toLowerCase().includes(query) ||
       event.tenantId?.slug?.toLowerCase().includes(query);
     return matchesStatus && matchesSearch;
   });
