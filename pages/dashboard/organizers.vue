@@ -29,6 +29,7 @@
             <th>Organizer</th>
             <th>Contact email</th>
             <th>Tenant slug</th>
+            <th>Payments</th>
             <th>Status</th>
             <th class="text-right">Action</th>
           </tr>
@@ -45,6 +46,14 @@
             <td>
               <p class="mono text-[11px] text-ink">{{ tenant.slug }}</p>
               <p class="text-[10px] text-muted">{{ tenant.slug }}.ticketr.org</p>
+            </td>
+            <td>
+              <p class="text-[11.5px] font-medium text-ink">
+                {{ tenant.paymentMethod === 'MANUAL_TRANSFER' ? 'Bank transfer' : 'Paystack' }}
+              </p>
+              <p v-if="tenant.primaryRemittanceAccount?.bankName" class="text-[9.5px] text-muted">
+                {{ tenant.primaryRemittanceAccount.bankName }}
+              </p>
             </td>
             <td><UiBadge :value="tenant.status" dot /></td>
             <td>
@@ -81,6 +90,17 @@
           Events and orders stay attached because they use the internal tenant ID. Existing shared links will stop working.
         </div>
         <div>
+          <label class="label">Payment method</label>
+          <select v-model="form.paymentMethod" class="input">
+            <option value="PAYSTACK">Paystack — card / instant payment</option>
+            <option value="MANUAL_TRANSFER">Bank transfer — organizer reviews receipt</option>
+          </select>
+          <p class="text-[10.5px] text-muted mt-1.5 leading-relaxed">
+            This applies to every event under this tenant. For bank transfer, the organizer must add a
+            remittance account in their own Settings; buyers then see the bank name and account number.
+          </p>
+        </div>
+        <div>
           <label class="label">Status</label>
           <select v-model="form.status" class="input">
             <option value="ACTIVE">Active</option>
@@ -113,7 +133,7 @@ const search = ref('');
 const editTarget = ref<any>(null);
 const saving = ref(false);
 const formError = ref('');
-const form = reactive({ name: '', contactEmail: '', slug: '', status: 'ACTIVE' });
+const form = reactive({ name: '', contactEmail: '', slug: '', status: 'ACTIVE', paymentMethod: 'PAYSTACK' });
 
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase();
@@ -144,6 +164,7 @@ function openEdit(tenant: any) {
   form.contactEmail = tenant.contactEmail || '';
   form.slug = tenant.slug || '';
   form.status = tenant.status || 'ACTIVE';
+  form.paymentMethod = tenant.paymentMethod || 'PAYSTACK';
   formError.value = '';
 }
 
@@ -163,6 +184,7 @@ async function save() {
         contactEmail: form.contactEmail,
         slug,
         status: form.status,
+        paymentMethod: form.paymentMethod,
       },
     });
     toast.success('Organizer tenant updated');
