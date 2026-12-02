@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { Banknote, ExternalLink, LayoutDashboard, LogOut, Mail, Menu, ShieldCheck, Ticket, Users, X } from 'lucide-vue-next';
+import { Banknote, Building2, ExternalLink, LayoutDashboard, LogOut, Mail, Menu, ShieldCheck, Ticket, Users, X } from 'lucide-vue-next';
 
 const route = useRoute();
 const config = useRuntimeConfig();
@@ -94,6 +94,7 @@ const publicUrl = computed(() => appOrigin('public'));
 const nav = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/dashboard/events', label: 'Events', icon: Ticket },
+  { to: '/dashboard/organizers', label: 'Organizers', icon: Building2 },
   { to: '/dashboard/transactions', label: 'Transactions', icon: Users },
   { to: '/dashboard/payouts', label: 'Payouts', icon: Banknote },
   { to: '/dashboard/email-logs', label: 'Deliverability', icon: Mail },
@@ -102,6 +103,7 @@ const nav = [
 const title = computed(() => {
   if (route.path === '/dashboard') return 'Platform overview';
   if (route.path.includes('/events')) return 'All events';
+  if (route.path.includes('/organizers')) return 'Organizers';
   if (route.path.includes('/transactions')) return 'All transactions';
   if (route.path.includes('/payouts')) return 'Payout settlements';
   if (route.path.includes('/email-logs')) return 'Email delivery';
