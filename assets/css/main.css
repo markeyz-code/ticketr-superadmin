@@ -241,3 +241,25 @@
 }
 .animate-float-in { animation: float-in .5s cubic-bezier(.2,.8,.2,1) both; }
 .animate-pulse-ring { animation: pulse-ring 2.2s infinite; }
+
+/* ==========================================================================
+   Mobile form safety
+   iOS Safari zooms the entire page when a focused control has a font-size
+   below 16px. Keep every typed control at 16px on phones/tablets, including
+   controls that opt into compact Tailwind text utilities.
+   ========================================================================== */
+@media (max-width: 767px) {
+  input[class]:not([type='checkbox']):not([type='radio']),
+  select[class],
+  textarea[class],
+  .input,
+  .input[class] {
+    font-size: 16px !important;
+    -webkit-text-size-adjust: 100%;
+  }
+  input:not([class]):not([type='checkbox']):not([type='radio']),
+  select:not([class]),
+  textarea:not([class]) {
+    font-size: 16px !important;
+  }
+}
