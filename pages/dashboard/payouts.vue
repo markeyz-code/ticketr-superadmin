@@ -32,6 +32,9 @@
         <option value="FAILED">Failed</option>
         <option value="CANCELLED">Cancelled</option>
       </UiSelect>
+      <button class="btn-primary btn-sm shrink-0" type="button" @click="openManual">
+        <Plus class="w-3.5 h-3.5" /> Record manual payout
+      </button>
       <button class="btn-secondary btn-sm shrink-0" type="button" @click="load">
         <RefreshCcw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" /> Refresh
       </button>
@@ -128,6 +131,38 @@
       </template>
     </UiModal>
 
+    <UiModal :open="manualOpen" title="Record manual payout" eyebrow="Superadmin settlement" size="md" @close="manualOpen = false">
+      <div class="space-y-3.5">
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900">
+          Use this only after you have already sent the bank transfer. It records the payout, claims matching paid orders and locks them from future payouts.
+        </div>
+        <div>
+          <label class="label">Organizer</label>
+          <UiSelect v-model="manualForm.tenantId" class="input !py-2.5">
+            <option value="">Choose organizer</option>
+            <option v-for="tenant in tenants" :key="tenant._id" :value="tenant._id">{{ tenant.name }}</option>
+          </UiSelect>
+        </div>
+        <div>
+          <label class="label">Amount paid (₦)</label>
+          <input v-model.number="manualForm.amount" type="number" min="1" step="0.01" class="input" placeholder="120000" />
+        </div>
+        <div>
+          <label class="label">Bank transfer reference <span class="text-coral">*</span></label>
+          <input v-model.trim="manualForm.reference" type="text" class="input" placeholder="e.g. GTB-20261215-8841" />
+        </div>
+        <div>
+          <label class="label">Note</label>
+          <textarea v-model.trim="manualForm.note" rows="2" class="input resize-y" placeholder="Optional settlement note" />
+        </div>
+        <p v-if="manualError" class="field-error">{{ manualError }}</p>
+      </div>
+      <template #footer>
+        <button class="btn-primary" type="button" :disabled="manualSaving" @click="saveManual">{{ manualSaving ? 'Saving…' : 'Record paid payout' }}</button>
+        <button class="btn-secondary" type="button" @click="manualOpen = false">Cancel</button>
+      </template>
+    </UiModal>
+
     <UiModal :open="!!failTarget" title="Fail this payout?" eyebrow="Releases orders" size="sm" @close="failTarget = null">
       <p class="text-sm text-muted">The orders return to the organizer’s available balance so they can request again.</p>
       <div class="mt-3">
@@ -144,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, Banknote, RefreshCcw } from 'lucide-vue-next';
+import { AlertTriangle, Banknote, Plus, RefreshCcw } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 
 definePageMeta({ layout: 'superadmin' });
@@ -169,6 +204,12 @@ const failReason = ref('');
 const failError = ref('');
 const failing = ref(false);
 
+const tenants = ref<any[]>([]);
+const manualOpen = ref(false);
+const manualSaving = ref(false);
+const manualError = ref('');
+const manualForm = reactive({ tenantId: '', amount: 0, reference: '', note: '' });
+
 watch(status, () => { page.value = 1; load(); });
 
 async function load() {
@@ -176,14 +217,16 @@ async function load() {
   error.value = '';
   try {
     const params = new URLSearchParams({ page: String(page.value), limit: String(limit), status: status.value });
-    const [list, summaryData] = await Promise.all([
+    const [list, summaryData, tenantList] = await Promise.all([
       apiRequest<any>(`/payouts/all?${params.toString()}`),
       apiRequest<any>('/payouts/platform/summary'),
+      apiRequest<any[]>('/tenants'),
     ]);
     payouts.value = list?.data || [];
     lastPage.value = list?.metadata?.lastPage || 1;
     total.value = list?.metadata?.total || 0;
     summary.value = summaryData;
+    tenants.value = tenantList || [];
   } catch (err) {
     error.value = errorMessage(err);
     payouts.value = [];
@@ -196,6 +239,41 @@ function changePage(next: number) {
   if (next < 1 || next > lastPage.value) return;
   page.value = next;
   load();
+}
+
+function openManual() {
+  manualOpen.value = true;
+  manualError.value = '';
+  manualForm.tenantId = '';
+  manualForm.amount = 0;
+  manualForm.reference = '';
+  manualForm.note = '';
+}
+
+async function saveManual() {
+  manualError.value = '';
+  if (!manualForm.tenantId) return (manualError.value = 'Choose the organizer.');
+  if (!manualForm.amount || Number(manualForm.amount) <= 0) return (manualError.value = 'Enter the amount paid.');
+  if (!manualForm.reference) return (manualError.value = 'Enter the bank transfer reference.');
+  manualSaving.value = true;
+  try {
+    await apiRequest('/payouts/manual', {
+      method: 'POST',
+      body: {
+        tenantId: manualForm.tenantId,
+        amount: Number(manualForm.amount),
+        reference: manualForm.reference,
+        note: manualForm.note,
+      },
+    });
+    toast.success('Manual payout recorded');
+    manualOpen.value = false;
+    await load();
+  } catch (err) {
+    manualError.value = errorMessage(err);
+  } finally {
+    manualSaving.value = false;
+  }
 }
 
 function openSettle(payout: any) {
